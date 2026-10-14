@@ -1,0 +1,8 @@
+pt_words.txt: lista das 40.000 palavras mais frequentes do português, ordenada por frequência.
+
+Gerada a partir do projeto "wordfreq" (https://github.com/rspeer/wordfreq, Robyn Speer),
+cujos dados são licenciados sob Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0).
+Os dados do wordfreq combinam várias fontes (legendas, Wikipédia, notícias, web, redes sociais).
+Filtros aplicados: só letras latinas, sem números, sem letras soltas (exceto a, e, o, é, à), no máximo 24 letras.
+
+Esta lista continua sob a licença CC BY-SA 4.0. Uso pessoal sem restrições; se for distribuir o app, mantenha este aviso.
