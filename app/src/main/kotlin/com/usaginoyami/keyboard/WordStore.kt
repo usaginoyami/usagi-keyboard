@@ -16,14 +16,21 @@ class WordStore(context: Context) {
         prefs.edit().putString(KEY, WordEngine.encodeUser(words)).apply()
     }
 
+    fun loadPairs(): Map<String, Map<String, Int>> = WordEngine.decodePairs(prefs.getString(PAIRS, "").orEmpty())
+
+    fun savePairs(pairs: Map<String, Map<String, Int>>) {
+        prefs.edit().putString(PAIRS, WordEngine.encodePairs(pairs)).apply()
+    }
+
     fun clear() {
-        prefs.edit().remove(KEY).putInt(VERSION, version() + 1).apply()
+        prefs.edit().remove(KEY).remove(PAIRS).putInt(VERSION, version() + 1).apply()
     }
 
     fun version(): Int = prefs.getInt(VERSION, 0)
 
     private companion object {
         const val KEY = "words"
+        const val PAIRS = "pairs"
         const val VERSION = "version"
     }
 }

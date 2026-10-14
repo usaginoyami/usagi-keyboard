@@ -6,3 +6,10 @@ Os dados do wordfreq combinam várias fontes (legendas, Wikipédia, notícias, w
 Filtros aplicados: só letras latinas, sem números, sem letras soltas (exceto a, e, o, é, à), no máximo 24 letras.
 
 Esta lista continua sob a licença CC BY-SA 4.0. Uso pessoal sem restrições; se for distribuir o app, mantenha este aviso.
+
+----
+pt_next.txt (sugestão da próxima palavra)
+Contagens de pares de palavras calculadas a partir do corpus Mac-Morpho (textos da Folha de S. Paulo, 1994),
+NILC/USP, distribuído com permissão para pesquisa (via NLTK data). O arquivo contém somente estatísticas
+(a palavra seguinte mais comum), nenhum trecho de texto. Algumas combinações do dia a dia (ex.: "bom dia")
+foram acrescentadas à mão. Uso pessoal.

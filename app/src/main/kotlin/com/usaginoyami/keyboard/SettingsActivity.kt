@@ -180,10 +180,11 @@ private fun SettingsScreen(
 
         SectionCard("Sugestões de palavras") {
             ToggleRow("Sugerir palavras", settings.suggestions) { settings.updateSuggestions(it) }
+            ToggleRow("Sugerir a próxima palavra", settings.nextWord) { settings.updateNextWord(it) }
             ToggleRow("Aprender o que eu digito", settings.learnWords) { settings.updateLearnWords(it) }
             Text(
                 "Dicionário em português já incluso, funciona sem internet. Quando você digita uma palavra nova duas vezes " +
-                    "(um nome, uma gíria), ela passa a ser sugerida. Fica só neste aparelho. " +
+                    "(um nome, uma gíria), ela passa a ser sugerida; o mesmo vale para as palavras que você costuma escrever em sequência. Fica só neste aparelho. " +
                     "Não sugere nem aprende em campos de senha, e-mail e endereço, nem no modo anônimo dos apps.",
                 color = UsagiColors.Silver.copy(alpha = 0.6f),
                 fontSize = 12.sp,

@@ -86,6 +86,9 @@ class KeyboardUiState {
     var shift by mutableStateOf(Shift.OFF)
     var accents by mutableStateOf<List<String>>(emptyList())
     var suggestions by mutableStateOf<List<String>>(emptyList())
+
+    /** True = o usuário abriu a barra de ferramentas (😀 📋 🧮 ⚙) em vez das sugestões. Volta ao digitar. */
+    var toolsOpen by mutableStateOf(false)
     var enterLabel by mutableStateOf("⏎")
 }
 
@@ -247,9 +250,10 @@ private val ToolbarHeight = 40.dp
 
 @Composable
 private fun Toolbar(state: KeyboardUiState, clips: ClipStore, actions: KeyActions) {
-    // Enquanto você digita uma palavra, a barra mostra as sugestões; depois do espaço voltam os botões.
-    if (state.suggestions.isNotEmpty() && state.panel == Panel.KEYS) {
-        SuggestionStrip(state.suggestions, actions)
+    // Com sugestões (palavra atual ou próxima palavra), a barra mostra elas; o ⋮ abre os botões.
+    val hasSuggestions = state.suggestions.isNotEmpty() && state.panel == Panel.KEYS
+    if (hasSuggestions && !state.toolsOpen) {
+        SuggestionStrip(state, actions)
         return
     }
     KeyRow(ToolbarHeight) {
@@ -286,7 +290,35 @@ private fun Toolbar(state: KeyboardUiState, clips: ClipStore, actions: KeyAction
             },
         )
         Key("⚙", style = KeyStyle.SPECIAL, fontSize = 18, onClick = actions::onOpenSettings)
-        Spacer(Modifier.weight(3f))
+        if (hasSuggestions) {
+            // Barra de ferramentas aberta enquanto há sugestões: este botão volta para elas.
+            Key("💬", style = KeyStyle.ACCENT, fontSize = 18, onClick = { state.toolsOpen = false })
+            Spacer(Modifier.weight(2f))
+        } else {
+            Spacer(Modifier.weight(3f))
+        }
+    }
+}
+
+@Composable
+private fun SuggestionStrip(state: KeyboardUiState, actions: KeyActions) {
+    val words = state.suggestions
+    KeyRow(ToolbarHeight) {
+        // A melhor sugestão fica no meio, como nos teclados comuns.
+        listOf(words.getOrNull(1), words.getOrNull(0), words.getOrNull(2)).forEachIndexed { i, word ->
+            if (word == null) {
+                Spacer(Modifier.weight(1f))
+            } else {
+                Key(
+                    label = word,
+                    style = if (i == 1) KeyStyle.NORMAL else KeyStyle.SPECIAL,
+                    fontSize = 15,
+                    onClick = { actions.onSuggestion(word) },
+                )
+            }
+        }
+        // ⋮ abre emojis, histórico de cópias, calculadora e ajustes.
+        Key("⋮", weight = 0.55f, style = KeyStyle.SPECIAL, fontSize = 18, onClick = { state.toolsOpen = true })
     }
 }
 
@@ -316,25 +348,6 @@ private fun NumpadPanel(state: KeyboardUiState, actions: KeyActions, rowHeight: 
         Key("🐰 usaginoyami", weight = 2.7f, fontSize = 13, onClick = { actions.onText(" ") })
         Key("=", weight = 1.3f, style = KeyStyle.ACCENT, fontSize = 26, onLong = { actions.onEquals(true) }, onClick = { actions.onEquals(false) })
         Key(state.enterLabel, weight = 1.3f, style = KeyStyle.ACCENT, onClick = actions::onEnter)
-    }
-}
-
-@Composable
-private fun SuggestionStrip(words: List<String>, actions: KeyActions) {
-    KeyRow(ToolbarHeight) {
-        // A melhor sugestão fica no meio, como nos teclados comuns.
-        listOf(words.getOrNull(1), words.getOrNull(0), words.getOrNull(2)).forEachIndexed { i, word ->
-            if (word == null) {
-                Spacer(Modifier.weight(1f))
-            } else {
-                Key(
-                    label = word,
-                    style = if (i == 1) KeyStyle.NORMAL else KeyStyle.SPECIAL,
-                    fontSize = 15,
-                    onClick = { actions.onSuggestion(word) },
-                )
-            }
-        }
     }
 }
 

@@ -24,6 +24,8 @@ Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e
   - **=** calcula a conta que está antes do cursor e escreve o resultado (`12+3×4` → `12+3×4=24`); sem conta, escreve só `=`
   - **Segurar =** troca a conta pelo resultado (`12+3×4` → `24`)
   - Porcentagem de bolso: `200+10%` = 220, `200-10%` = 180; decimais com vírgula ou ponto; resultado em pt-BR (`2,5`)
+- **Próxima palavra**: depois do espaço, a barra sugere a palavra que costuma vir em seguida ("bom" → **dia**, "obrigado" → **por**). Usa um arquivo de pares de palavras (`pt_next.txt`, funciona sem internet) e aprende as combinações que você escreve (2+ vezes), só neste aparelho. Dá para desligar nos ajustes
+  - Toque no **⋮** da barra de sugestões para abrir 😀 📋 🧮 ⚙; o 💬 volta para as sugestões
 - Backspace apaga um emoji inteiro (não deixa pedaço)
 - Visual: tecla acende em vermelho ao tocar, mascote de fundo, 3 temas (vermelho, violeta, ciano), 3 alturas
 - Vibração e som opcionais
@@ -39,6 +41,7 @@ Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e
 - `Layouts.kt` — layouts, acentos e regra do shift (Kotlin puro, testado)
 - `EmojiData.kt` — emojis por categoria e lista de recentes (Kotlin puro, testado)
 - `WordEngine.kt` / `WordStore.kt` — motor de sugestões (puro, testado) e armazenamento das palavras aprendidas
+- `assets/pt_next.txt` — palavra → próximas palavras mais comuns (estatísticas do corpus Mac-Morpho + combinações do dia a dia; ver `NOTICE-pt_words.txt`)
 - `assets/pt_words.txt` — dicionário (ver `assets/NOTICE-pt_words.txt`: dados do projeto wordfreq, licença CC BY-SA 4.0)
 - `ClipLogic.kt` / `ClipStore.kt` — regras do histórico de cópias (puro, testado) e armazenamento
 - `UsagiImeService.kt` — serviço do teclado (fala com o campo de texto)
@@ -55,7 +58,8 @@ Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e
 - [x] Histórico da área de transferência
 - [ ] Busca de emoji por nome e escolha de tom de pele
 - [x] Sugestões de palavras em português
-- [ ] Sugerir a próxima palavra (depois do espaço) e correção automática opcional
+- [x] Sugerir a próxima palavra (depois do espaço)
+- [ ] Correção automática opcional
 - [ ] Arrastar o dedo pra escolher o acento
 - [ ] Olhos do mascote acendendo ao digitar rápido
 - [ ] Layout para tablet e modo de uma mão
@@ -63,6 +67,6 @@ Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e
 
 ## Privacidade
 O teclado não pede permissão de internet e não envia nada para lugar nenhum.
-As palavras aprendidas ficam só no aparelho e podem ser apagadas nos ajustes.
+As palavras e combinações de palavras aprendidas ficam só no aparelho e podem ser apagadas nos ajustes.
 O histórico de cópias fica só no aparelho, expira em 1 hora (exceto fixados) e pode ser desligado e apagado nos ajustes.
 Só o teclado ativo consegue ler a área de transferência (regra do Android 10+).

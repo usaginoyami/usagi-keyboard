@@ -27,6 +27,12 @@ class WordEngine(words: List<String>) {
 
     private val user = HashMap<String, Int>()
 
+    // Próxima palavra: pares do arquivo pt_next.txt + pares que o usuário digitou.
+    private var staticNext: Map<String, List<String>> = emptyMap()
+    private var staticNextFolded: Map<String, List<String>> = emptyMap()
+    private val userNext = HashMap<String, HashMap<String, Int>>()
+    private var pairCount = 0
+
     // ---------- palavras aprendidas ----------
 
     fun loadUser(words: Map<String, Int>) {
@@ -36,7 +42,11 @@ class WordEngine(words: List<String>) {
 
     fun userSnapshot(): Map<String, Int> = HashMap(user)
 
-    fun clearUser() = user.clear()
+    fun clearUser() {
+        user.clear()
+        userNext.clear()
+        pairCount = 0
+    }
 
     /** Conta uma palavra digitada. Palavras muito comuns não precisam ser aprendidas. */
     fun learn(word: String) {
@@ -49,6 +59,71 @@ class WordEngine(words: List<String>) {
             drop.forEach { user.remove(it) }
         }
     }
+
+
+    // ---------- próxima palavra ----------
+
+    /** Linhas "palavra<TAB>seguinte1 seguinte2 ..." (as mais comuns primeiro). */
+    fun loadNext(lines: List<String>) {
+        val exact = HashMap<String, List<String>>(lines.size * 2)
+        val folded = HashMap<String, List<String>>(lines.size * 2)
+        for (line in lines) {
+            val tab = line.indexOf('\t')
+            if (tab <= 0) continue
+            val key = line.substring(0, tab)
+            val list = line.substring(tab + 1).split(' ').filter { it.isNotEmpty() }
+            if (list.isEmpty()) continue
+            exact.putIfAbsent(key, list)
+            folded.putIfAbsent(normalize(key), list)
+        }
+        staticNext = exact
+        staticNextFolded = folded
+    }
+
+    /** Até [max] palavras prováveis depois de [prev]: primeiro as suas (2+ vezes), depois as do arquivo. */
+    fun suggestNext(prev: String, max: Int = 3): List<String> {
+        val key = prev.lowercase()
+        val out = LinkedHashSet<String>()
+        userNext[key]?.entries
+            ?.filter { it.value >= MIN_LEARNED_COUNT }
+            ?.sortedByDescending { it.value }
+            ?.forEach { out += it.key }
+        (staticNext[key] ?: staticNextFolded[normalize(key)])?.let { out.addAll(it) }
+        out.remove(key)
+        return out.take(max)
+    }
+
+    /** Conta que [word] veio logo depois de [prev]. Só letras; nada de números ou símbolos. */
+    fun learnPair(prev: String, word: String) {
+        val a = prev.lowercase()
+        val b = word.lowercase()
+        if (a.length !in 1..MAX_WORD || b.length !in 1..MAX_WORD) return
+        if (!a.all { it.isLetter() } || !b.all { it.isLetter() }) return
+        val map = userNext.getOrPut(a) { HashMap() }
+        val old = map[b]
+        map[b] = (old ?: 0) + 1
+        if (old == null) pairCount++
+        if (pairCount > MAX_USER_PAIRS) prunePairs()
+    }
+
+    private fun prunePairs() {
+        val all = ArrayList<Triple<String, String, Int>>(pairCount)
+        for ((a, m) in userNext) for ((b, c) in m) all += Triple(a, b, c)
+        all.sortBy { it.third }
+        for (t in all.take(all.size - MAX_USER_PAIRS)) {
+            userNext[t.first]?.remove(t.second)
+            if (userNext[t.first]?.isEmpty() == true) userNext.remove(t.first)
+        }
+        pairCount = userNext.values.sumOf { it.size }
+    }
+
+    fun loadUserPairs(pairs: Map<String, Map<String, Int>>) {
+        userNext.clear()
+        for ((a, m) in pairs) userNext[a] = HashMap(m)
+        pairCount = userNext.values.sumOf { it.size }
+    }
+
+    fun userPairsSnapshot(): Map<String, Map<String, Int>> = userNext.mapValues { HashMap(it.value) }
 
     // ---------- sugestões ----------
 
@@ -124,6 +199,7 @@ class WordEngine(words: List<String>) {
     companion object {
         const val MAX_WORD = 24
         const val MAX_USER_WORDS = 2000
+        const val MAX_USER_PAIRS = 3000
         const val MIN_LEARNED_COUNT = 2
         private const val SKIP_LEARN_RANK = 2000
         private const val PREFIX_POOL = 12
@@ -157,6 +233,29 @@ class WordEngine(words: List<String>) {
                 la > lb -> a.substring(i + 1) == b.substring(i)
                 else -> a.substring(i) == b.substring(i + 1)
             }
+        }
+
+
+        /** A palavra que vem logo antes do cursor quando o texto termina em "palavra " (um espaço só); senão null. */
+        fun wordBeforeSpace(before: String): String? {
+            if (!before.endsWith(" ")) return null
+            val w = before.dropLast(1).takeLastWhile { it.isLetter() }
+            return if (w.isEmpty() || w.length > MAX_WORD) null else w
+        }
+
+        // Pares aprendidos: uma linha por par -> "anterior<TAB>seguinte<TAB>contagem"
+        fun encodePairs(pairs: Map<String, Map<String, Int>>): String =
+            pairs.entries.flatMap { (a, m) -> m.entries.map { "$a\t${it.key}\t${it.value}" } }.joinToString("\n")
+
+        fun decodePairs(s: String): Map<String, Map<String, Int>> {
+            val out = HashMap<String, HashMap<String, Int>>()
+            s.lineSequence().forEach { line ->
+                val p = line.split('\t')
+                if (p.size == 3 && p[0].isNotBlank() && p[1].isNotBlank()) {
+                    p[2].toIntOrNull()?.let { out.getOrPut(p[0]) { HashMap() }[p[1]] = it }
+                }
+            }
+            return out
         }
 
         // Formato das palavras aprendidas: uma linha por palavra -> "palavra<TAB>contagem"

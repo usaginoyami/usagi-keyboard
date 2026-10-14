@@ -70,7 +70,12 @@ class UsagiImeService :
         Thread {
             runCatching {
                 val words = assets.open("pt_words.txt").bufferedReader().useLines { it.toList() }
-                engine = WordEngine(words).also { it.loadUser(wordStore.load()) }
+                val e = WordEngine(words)
+                e.loadUser(wordStore.load())
+                e.loadUserPairs(wordStore.loadPairs())
+                // Pares "palavra → próxima palavra"; se o arquivo faltar, só não há sugestão de próxima palavra.
+                runCatching { e.loadNext(assets.open("pt_next.txt").bufferedReader().useLines { it.toList() }) }
+                engine = e
             }
         }.start()
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).addPrimaryClipChangedListener(clipListener)
@@ -150,20 +155,25 @@ class UsagiImeService :
             ui.accents = emptyList()
             val ic = currentInputConnection ?: return
             // Espaço, pontuação ou emoji terminam a palavra: é a hora de aprendê-la.
-            if (text.isNotEmpty() && !text[0].isLetter()) learnWord(currentWord(ic))
+            if (text.isNotEmpty() && !text[0].isLetter()) learnTyped(ic)
             ic.commitText(text, 1)
+            ui.toolsOpen = false
             afterEdit()
         }
 
         override fun onSuggestion(word: String) {
             ui.accents = emptyList()
             val ic = currentInputConnection ?: return
-            val typed = currentWord(ic)
+            val before = ic.getTextBeforeCursor(WordEngine.MAX_WORD * 2 + 8, 0)?.toString().orEmpty()
+            val typed = before.takeLastWhile { it.isLetter() }
+            val prev = WordEngine.wordBeforeSpace(before.dropLast(typed.length))
             ic.beginBatchEdit()
             ic.deleteSurroundingText(typed.length, 0)
             ic.commitText("$word ", 1)
             ic.endBatchEdit()
+            ui.toolsOpen = false
             learnWord(word)
+            if (prev != null) learnPair(prev, word)
             afterEdit()
         }
 
@@ -190,6 +200,7 @@ class UsagiImeService :
 
         override fun onBackspace() {
             ui.accents = emptyList()
+            ui.toolsOpen = false
             val ic = currentInputConnection ?: return
             if (!ic.getSelectedText(0).isNullOrEmpty()) {
                 ic.commitText("", 1)
@@ -212,7 +223,7 @@ class UsagiImeService :
         override fun onEnter() {
             ui.accents = emptyList()
             val ic = currentInputConnection ?: return
-            learnWord(currentWord(ic))
+            learnTyped(ic)
             val info = currentInputEditorInfo
             val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
             val plainEnter = info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0 ||
@@ -277,10 +288,6 @@ class UsagiImeService :
         refreshSuggestions()
     }
 
-    /** A palavra (só letras) logo antes do cursor. */
-    private fun currentWord(ic: InputConnection): String =
-        ic.getTextBeforeCursor(WordEngine.MAX_WORD + 8, 0)?.toString().orEmpty().takeLastWhile { it.isLetter() }
-
     private fun refreshSuggestions() {
         val e = engine
         val ic = currentInputConnection
@@ -288,10 +295,34 @@ class UsagiImeService :
             if (ui.suggestions.isNotEmpty()) ui.suggestions = emptyList()
             return
         }
-        val word = currentWord(ic)
+        val before = ic.getTextBeforeCursor(WordEngine.MAX_WORD + 8, 0)?.toString().orEmpty()
+        val word = before.takeLastWhile { it.isLetter() }
         // Se o cursor está no meio de uma palavra, não sugerimos.
         val nextIsLetter = ic.getTextAfterCursor(1, 0)?.firstOrNull()?.isLetter() == true
-        ui.suggestions = if (word.isEmpty() || nextIsLetter) emptyList() else e.suggest(word, 3)
+        ui.suggestions = when {
+            nextIsLetter -> emptyList()
+            word.isNotEmpty() -> e.suggest(word, 3)
+            // Logo depois de "palavra ": sugere a palavra que costuma vir em seguida.
+            settings.nextWord -> WordEngine.wordBeforeSpace(before)?.let { e.suggestNext(it, 3) }.orEmpty()
+            else -> emptyList()
+        }
+    }
+
+    /** A palavra que acabou de ser digitada vira aprendizado (a palavra e o par "anterior → esta"). */
+    private fun learnTyped(ic: InputConnection) {
+        val before = ic.getTextBeforeCursor(WordEngine.MAX_WORD * 2 + 8, 0)?.toString().orEmpty()
+        val typed = before.takeLastWhile { it.isLetter() }
+        if (typed.isEmpty()) return
+        learnWord(typed)
+        val prev = WordEngine.wordBeforeSpace(before.dropLast(typed.length))
+        if (prev != null) learnPair(prev, typed)
+    }
+
+    private fun learnPair(prev: String, word: String) {
+        val e = engine ?: return
+        if (!learningAllowed || !settings.learnWords) return
+        e.learnPair(prev, word)
+        if (++unsavedLearns >= 20) saveWords()
     }
 
     private fun learnWord(word: String) {
@@ -305,6 +336,7 @@ class UsagiImeService :
         val e = engine ?: return
         if (unsavedLearns == 0) return
         wordStore.save(e.userSnapshot())
+        wordStore.savePairs(e.userPairsSnapshot())
         unsavedLearns = 0
     }
 
@@ -315,6 +347,7 @@ class UsagiImeService :
         knownWordsVersion = version
         unsavedLearns = 0
         engine?.loadUser(wordStore.load())
+        engine?.loadUserPairs(wordStore.loadPairs())
     }
 
     /**

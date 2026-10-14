@@ -24,6 +24,7 @@ class KeyboardSettings(context: Context) {
     var clipboardHistory by mutableStateOf(true); private set
     var suggestions by mutableStateOf(true); private set
     var learnWords by mutableStateOf(true); private set
+    var nextWord by mutableStateOf(true); private set
     var recentEmojis by mutableStateOf<List<String>>(emptyList()); private set
 
     /** 0 = baixo, 1 = médio, 2 = alto */
@@ -42,6 +43,7 @@ class KeyboardSettings(context: Context) {
         clipboardHistory = prefs.getBoolean("clip_history", true)
         suggestions = prefs.getBoolean("suggestions", true)
         learnWords = prefs.getBoolean("learn_words", true)
+        nextWord = prefs.getBoolean("next_word", true)
         recentEmojis = RecentLogic.decode(prefs.getString("recent_emojis", "").orEmpty())
         heightLevel = prefs.getInt("height", 1).coerceIn(0, 2)
     }
@@ -84,6 +86,11 @@ class KeyboardSettings(context: Context) {
     fun updateLearnWords(value: Boolean) {
         learnWords = value
         prefs.edit().putBoolean("learn_words", value).apply()
+    }
+
+    fun updateNextWord(value: Boolean) {
+        nextWord = value
+        prefs.edit().putBoolean("next_word", value).apply()
     }
 
     fun updateHeightLevel(value: Int) {

@@ -105,6 +105,62 @@ class WordEngineTest {
         assertEquals(mapOf("ok" to 2), WordEngine.decodeUser("a\nb\tc\n\nok\t2"))
     }
 
+
+    // ---------- próxima palavra ----------
+
+    private fun nextEngine(): WordEngine = engine().also {
+        it.loadNext(listOf("bom\tdia tempo papo", "obrigado\tpor pela", "não\té se sei"))
+    }
+
+    @Test
+    fun suggestsNextWordFromTheFile() {
+        val e = nextEngine()
+        assertEquals(listOf("dia", "tempo", "papo"), e.suggestNext("bom"))
+        assertEquals(listOf("dia", "tempo", "papo"), e.suggestNext("Bom"))
+        assertEquals(listOf("é", "se", "sei"), e.suggestNext("nao"))
+        assertTrue(e.suggestNext("zzz").isEmpty())
+    }
+
+    @Test
+    fun learnedPairsComeFirstAfterTwoTimes() {
+        val e = nextEngine()
+        e.learnPair("bom", "jogo")
+        assertEquals("dia", e.suggestNext("bom").first())
+        e.learnPair("bom", "jogo")
+        assertEquals(listOf("jogo", "dia", "tempo"), e.suggestNext("bom"))
+    }
+
+    @Test
+    fun pairsIgnoreJunkAndCanBeCleared() {
+        val e = nextEngine()
+        repeat(3) { e.learnPair("bom", "12") }
+        repeat(3) { e.learnPair("a-b", "dia") }
+        assertTrue(e.userPairsSnapshot().isEmpty())
+        repeat(3) { e.learnPair("bom", "jogo") }
+        assertFalse(e.userPairsSnapshot().isEmpty())
+        e.clearUser()
+        assertTrue(e.userPairsSnapshot().isEmpty())
+        assertEquals(listOf("dia", "tempo", "papo"), e.suggestNext("bom"))
+    }
+
+    @Test
+    fun pairsAreSavedAndLimited() {
+        val m = mapOf("bom" to mapOf("jogo" to 3, "dia" to 2), "boa" to mapOf("noite" to 5))
+        assertEquals(m, WordEngine.decodePairs(WordEngine.encodePairs(m)))
+        val e = WordEngine(listOf("de"))
+        for (i in 0 until 3500) e.learnPair("palavra" + ('a' + i % 26) + ('a' + (i / 26) % 26), "outra" + ('a' + (i / 676) % 26) + ('a' + i % 26))
+        assertTrue(e.userPairsSnapshot().values.sumOf { it.size } <= WordEngine.MAX_USER_PAIRS)
+    }
+
+    @Test
+    fun findsTheWordBeforeTheSpace() {
+        assertEquals("bom", WordEngine.wordBeforeSpace("oi, bom "))
+        assertEquals("dia", WordEngine.wordBeforeSpace("bom dia "))
+        assertEquals(null, WordEngine.wordBeforeSpace("bom dia"))
+        assertEquals(null, WordEngine.wordBeforeSpace("bom dia. "))
+        assertEquals(null, WordEngine.wordBeforeSpace("bom  "))
+    }
+
     @Test
     fun helpers() {
         assertEquals("acao voce cao", WordEngine.normalize("Ação Você çÃo"))
