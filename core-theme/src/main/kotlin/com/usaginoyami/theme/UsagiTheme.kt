@@ -3,13 +3,16 @@ package com.usaginoyami.theme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -22,12 +25,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Cores base da marca UsagiNoYami (tiradas do mascote). */
+/** True quando o tema é escuro. O [UsagiTheme] decide pelo tema do aparelho (claro/escuro). */
+val LocalUsagiDark = staticCompositionLocalOf { true }
+
+internal class Tone(val background: Color, val surface: Color, val text: Color, val special: Color)
+
+private val DarkTone = Tone(Color(0xFF0B0B0D), Color(0xFF1A1A1E), Color(0xFFD8D8DC), Color(0xFF111114))
+private val LightTone = Tone(Color(0xFFEEEEF2), Color(0xFFFFFFFF), Color(0xFF1B1B20), Color(0xFFD3D3DA))
+
+/** Cores base da marca UsagiNoYami. Fundo, tecla e texto acompanham o tema claro/escuro. */
 object UsagiColors {
     val Black = Color(0xFF000000)
-    val Background = Color(0xFF0B0B0D)
-    val Surface = Color(0xFF1A1A1E)
-    val Silver = Color(0xFFD8D8DC)
+    /** Texto sobre a cor de destaque (tecla vermelha, tecla apertada): sempre branco. */
+    val OnAccent = Color(0xFFFFFFFF)
+
+    val Background: Color @Composable @ReadOnlyComposable get() = tone(LocalUsagiDark.current).background
+    val Surface: Color @Composable @ReadOnlyComposable get() = tone(LocalUsagiDark.current).surface
+    /** Cor do texto (prata no escuro, quase preto no claro). */
+    val Silver: Color @Composable @ReadOnlyComposable get() = tone(LocalUsagiDark.current).text
+    /** Teclas de função (shift, apagar...). */
+    val Special: Color @Composable @ReadOnlyComposable get() = tone(LocalUsagiDark.current).special
+
+    internal fun tone(dark: Boolean): Tone = if (dark) DarkTone else LightTone
 }
 
 /** Cor de destaque da suíte. O padrão é o vermelho neon do mascote. */
@@ -45,18 +64,20 @@ val LocalUsagiPalette = staticCompositionLocalOf { UsagiPalettes.Classic }
 @Composable
 fun UsagiTheme(
     palette: UsagiPalette = UsagiPalettes.Classic,
+    dark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val scheme = darkColorScheme(
+    val t = UsagiColors.tone(dark)
+    val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = palette.accent,
-        onPrimary = UsagiColors.Silver,
+        onPrimary = UsagiColors.OnAccent,
         secondary = palette.glow,
-        background = UsagiColors.Background,
-        onBackground = UsagiColors.Silver,
-        surface = UsagiColors.Surface,
-        onSurface = UsagiColors.Silver,
+        background = t.background,
+        onBackground = t.text,
+        surface = t.surface,
+        onSurface = t.text,
     )
-    CompositionLocalProvider(LocalUsagiPalette provides palette) {
+    CompositionLocalProvider(LocalUsagiPalette provides palette, LocalUsagiDark provides dark) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }
@@ -85,7 +106,7 @@ fun UsagiKey(
     ) {
         Text(
             text = label,
-            color = UsagiColors.Silver,
+            color = if (filled) UsagiColors.OnAccent else UsagiColors.Silver,
             fontSize = 22.sp,
             fontWeight = FontWeight.Medium,
         )

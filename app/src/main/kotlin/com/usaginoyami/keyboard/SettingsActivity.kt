@@ -11,6 +11,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,14 +60,24 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         settings = KeyboardSettings(this)
         clips = ClipStore(this)
         words = WordStore(this)
         setContent {
-            UsagiTheme(palette = UsagiPalettes.all[settings.paletteIndex.coerceIn(0, UsagiPalettes.all.size - 1)]) {
+            val dark = when (settings.themeMode) {
+                1 -> false
+                2 -> true
+                else -> isSystemInDarkTheme()
+            }
+            // Ícones das barras do sistema acompanham o tema escolhido.
+            SideEffect {
+                val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
+            UsagiTheme(palette = UsagiPalettes.all[settings.paletteIndex.coerceIn(0, UsagiPalettes.all.size - 1)], dark = dark) {
                 SettingsScreen(
                     settings = settings,
                     enabled = enabled,
@@ -157,7 +169,14 @@ private fun SettingsScreen(
         }
 
         SectionCard("Aparência") {
-            Text("Tema", color = UsagiColors.Silver.copy(alpha = 0.8f), fontSize = 13.sp)
+            Text("Modo", color = UsagiColors.Silver.copy(alpha = 0.8f), fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Automático", "Claro", "Escuro").forEachIndexed { i, name ->
+                    UsagiChip(if (i == settings.themeMode) "● $name" else name, { settings.updateThemeMode(i) })
+                }
+            }
+            Text("Automático segue o tema do aparelho.", color = UsagiColors.Silver.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text("Cor", color = UsagiColors.Silver.copy(alpha = 0.8f), fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 UsagiPalettes.all.forEachIndexed { i, p ->
                     UsagiChip(if (i == settings.paletteIndex) "● ${p.name}" else p.name, { settings.updatePalette(i) })
@@ -178,10 +197,35 @@ private fun SettingsScreen(
             ToggleRow("Som das teclas", settings.sound) { settings.updateSound(it) }
         }
 
+        SectionCard("Digitação por voz") {
+            ToggleRow("Mostrar o botão de microfone", settings.voice) { settings.updateVoice(it) }
+            Text(
+                "Toque no 🎤 ao lado da barra de espaço e fale em português; o texto aparece enquanto você fala. " +
+                    "Toque de novo para parar. Não funciona em campos de senha. " +
+                    "O reconhecimento é feito pelo serviço de voz do aparelho (o do Google, na maioria deles).",
+                color = UsagiColors.Silver.copy(alpha = 0.6f),
+                fontSize = 12.sp,
+            )
+        }
+
         SectionCard("Sugestões de palavras") {
             ToggleRow("Sugerir palavras", settings.suggestions) { settings.updateSuggestions(it) }
             ToggleRow("Sugerir a próxima palavra", settings.nextWord) { settings.updateNextWord(it) }
             ToggleRow("Aprender o que eu digito", settings.learnWords) { settings.updateLearnWords(it) }
+            ToggleRow("Digitar deslizando", settings.glide) { settings.updateGlide(it) }
+            Text(
+                "Passe o dedo pelas letras da palavra sem soltar e solte no fim: o teclado escreve a palavra e deixa as outras opções na barra de cima.",
+                color = UsagiColors.Silver.copy(alpha = 0.6f),
+                fontSize = 12.sp,
+            )
+            ToggleRow("Corrigir ao dar espaço", settings.autoCorrect) { settings.updateAutoCorrect(it) }
+            Text(
+                "Corrige acento esquecido (nao → não, voce → você) e erro de 1 letra (obrigdo → obrigado). " +
+                    "Não mexe em nomes com maiúscula, siglas, números nem palavras que você já usa. " +
+                    "Se corrigir errado, toque em apagar logo em seguida para voltar ao que digitou; ela não é corrigida de novo.",
+                color = UsagiColors.Silver.copy(alpha = 0.6f),
+                fontSize = 12.sp,
+            )
             Text(
                 "Dicionário em português já incluso, funciona sem internet. Quando você digita uma palavra nova duas vezes " +
                     "(um nome, uma gíria), ela passa a ser sugerida; o mesmo vale para as palavras que você costuma escrever em sequência. Fica só neste aparelho. " +
@@ -192,6 +236,53 @@ private fun SettingsScreen(
             UsagiChip(
                 if (clearedWords) "✓ PALAVRAS APAGADAS" else "APAGAR PALAVRAS APRENDIDAS",
                 { onClearWords(); clearedWords = true },
+            )
+        }
+
+        SectionCard("Atalhos de texto") {
+            Text(
+                "Digite o atalho e dê espaço para virar o texto salvo. Exemplo: atalho /email → meuemail@exemplo.com. " +
+                    "Dica: comece o atalho com / para não confundir com palavras. Não funciona em campos de senha.",
+                color = UsagiColors.Silver.copy(alpha = 0.6f),
+                fontSize = 12.sp,
+            )
+            settings.snippets.forEach { sn ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(sn.trigger, color = palette.glow, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(sn.text, color = UsagiColors.Silver, fontSize = 13.sp, maxLines = 2)
+                    }
+                    UsagiChip("✕", { settings.removeSnippet(sn.trigger) })
+                }
+            }
+            var newTrigger by remember { mutableStateOf("") }
+            var newText by remember { mutableStateOf("") }
+            val fieldColors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = UsagiColors.Silver,
+                unfocusedTextColor = UsagiColors.Silver,
+                focusedBorderColor = palette.glow,
+                unfocusedBorderColor = palette.accent.copy(alpha = 0.5f),
+                cursorColor = palette.glow,
+            )
+            OutlinedTextField(
+                value = newTrigger,
+                onValueChange = { newTrigger = it.filter { c -> !c.isWhitespace() }.take(20) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("Atalho (ex.: /email)", color = UsagiColors.Silver.copy(alpha = 0.5f)) },
+                colors = fieldColors,
+            )
+            OutlinedTextField(
+                value = newText,
+                onValueChange = { newText = it.take(SnippetLogic.MAX_TEXT) },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Texto que vai aparecer", color = UsagiColors.Silver.copy(alpha = 0.5f)) },
+                colors = fieldColors,
+            )
+            val ready = SnippetLogic.isValid(SnippetLogic.cleanTrigger(newTrigger), newText)
+            UsagiChip(
+                if (ready) "ADICIONAR ATALHO" else "PREENCHA O ATALHO (2+ LETRAS) E O TEXTO",
+                { if (ready) { settings.upsertSnippet(newTrigger, newText); newTrigger = ""; newText = "" } },
             )
         }
 
@@ -210,7 +301,8 @@ private fun SettingsScreen(
         }
 
         Text(
-            "Dicas: segure uma vogal, o C ou o N para ver os acentos. Segure a barra de espaço para trocar de teclado. " +
+            "Dicas: segure uma vogal, o C ou o N para ver os acentos; sem soltar, arraste para cima até o acento e solte. " +
+                "No painel de emojis, toque na 🔍 para buscar por nome (coração, fogo, gato…). Segure a barra de espaço para trocar de teclado. " +
                 "Na barra de cima do teclado ficam os emojis (😀), o histórico (📋), o teclado numérico (🧮) e estes ajustes (⚙). " +
                 "No teclado numérico, o = resolve a conta antes do cursor; segure o = para trocar a conta pelo resultado.",
             color = UsagiColors.Silver.copy(alpha = 0.6f),

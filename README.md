@@ -2,6 +2,24 @@
 
 Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e preto.
 
+## Novidades da 0.9
+- **Digitação por voz (🎤)**: botão ao lado da barra de espaço. Toque, fale em português (pt-BR) e o texto aparece enquanto você fala; toque em ⏹ para parar. Na primeira vez pede a permissão do microfone. Liga/desliga nos ajustes (🎤 some do teclado). Não funciona em campo de senha nem de número
+
+## Novidades da 0.8
+- **Digitar deslizando**: passe o dedo pelas letras da palavra sem soltar e solte no fim; o teclado escreve a palavra (com espaço) e deixa as outras opções na barra de cima — toque numa delas para trocar. Aparece uma trilha na cor do tema. Em simulação acerta ~86% na 1ª opção e ~97% entre as 3. Se o dedo ficar parado até o toque longo, vale o gesto dos acentos. Liga/desliga nos ajustes. Não funciona em campo de senha
+- **Texto rápido (⚡)** na barra de ferramentas: lista dos seus atalhos de texto, um toque escreve o texto (útil para links de afiliado, Pix, respostas prontas). Crie pelo ＋ NOVO ou em ⚙ → Atalhos de texto
+
+## Novidades da 0.7
+- **Corrigir ao dar espaço** (liga/desliga nos ajustes): acento esquecido (`nao` → não, `voce` → você, `tambem` → também) e erro de 1 letra quando só há um candidato claro (`obrigdo` → obrigado). Conservador: não mexe em nomes com maiúscula, siglas, números, @menções, palavras que você já usa, nem em campos de senha/e-mail/endereço. **Apagar logo depois desfaz** e aquela palavra não é corrigida de novo
+- **Acento arrastando**: segure a letra (a e i o u c n), sem soltar arraste para cima e para o lado até o acento e solte. Se soltar sem escolher, a faixa continua aberta para tocar
+- **Busca de emoji**: no painel 😀 toque na 🔍 e digite o nome nas teclas (`coração`, `fogo`, `gato`, `game`, `kkk`). Ignora acento, aceita várias palavras e nome de categoria (`animais`, `comida`)
+- **Atalhos de texto** (ajustes → Atalhos de texto): `/email` + espaço vira o texto salvo, até 60 atalhos; apagar logo depois desfaz. Não funciona em campo de senha
+- **Modo do tema**: Automático (segue o aparelho), Claro ou Escuro, nos ajustes
+
+## Novidades da 0.6
+- **Tema claro/escuro automático**: o teclado e os ajustes seguem o tema do aparelho (claro ou escuro) e trocam na hora. As 3 cores de destaque (vermelho, violeta, ciano) continuam; o mascote fica mais discreto no claro
+- **Pontuação grudada**: ao tocar `. , ! ? ; :` depois de "palavra␣", o espaço sobrando some ("olá ." → "olá."). Vale no teclado de letras e em campos de texto (não mexe no teclado numérico, nem com dois espaços ou depois de outra pontuação)
+
 ## Versão 0.1 (básica)
 - QWERTY português com linha de números (opcional)
 - Acentos ao segurar a tecla: a e i o u (á à â ã ä...), ç, ñ
@@ -37,6 +55,9 @@ Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e
 4. Teste no campo da própria tela de ajustes
 
 ## Estrutura
+- `TextShortcuts.kt` — atalhos de texto, desfazer correção, escolha de acento por arrasto (Kotlin puro, testado)
+- `EmojiSearch.kt` — busca de emoji por nome (Kotlin puro, testado)
+- `PunctLogic.kt` — regra da pontuação grudada (Kotlin puro, testado)
 - `NumpadMath.kt` — conta do teclado numérico (Kotlin puro, testado)
 - `Layouts.kt` — layouts, acentos e regra do shift (Kotlin puro, testado)
 - `EmojiData.kt` — emojis por categoria e lista de recentes (Kotlin puro, testado)
@@ -44,6 +65,7 @@ Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e
 - `assets/pt_next.txt` — palavra → próximas palavras mais comuns (estatísticas do corpus Mac-Morpho + combinações do dia a dia; ver `NOTICE-pt_words.txt`)
 - `assets/pt_words.txt` — dicionário (ver `assets/NOTICE-pt_words.txt`: dados do projeto wordfreq, licença CC BY-SA 4.0)
 - `ClipLogic.kt` / `ClipStore.kt` — regras do histórico de cópias (puro, testado) e armazenamento
+- `VoiceLogic.kt` / `VoicePermissionActivity.kt` — regras do texto falado (puro, testado) e tela transparente que pede o microfone
 - `UsagiImeService.kt` — serviço do teclado (fala com o campo de texto)
 - `KeyboardUi.kt` — teclado em Compose (teclas, brilho, toque longo)
 - `KeyboardSettings.kt` e `SettingsActivity.kt` — ajustes e ativação
@@ -67,6 +89,7 @@ Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e
 
 ## Privacidade
 O teclado não pede permissão de internet e não envia nada para lugar nenhum.
+A digitação por voz usa o serviço de reconhecimento do aparelho (normalmente o do Google, que pode enviar o áudio para os servidores dele) e só pede o microfone quando você toca no 🎤; o áudio não é gravado nem guardado pelo teclado.
 As palavras e combinações de palavras aprendidas ficam só no aparelho e podem ser apagadas nos ajustes.
 O histórico de cópias fica só no aparelho, expira em 1 hora (exceto fixados) e pode ser desligado e apagado nos ajustes.
 Só o teclado ativo consegue ler a área de transferência (regra do Android 10+).

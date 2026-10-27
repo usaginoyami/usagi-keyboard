@@ -26,6 +26,13 @@ class KeyboardSettings(context: Context) {
     var learnWords by mutableStateOf(true); private set
     var nextWord by mutableStateOf(true); private set
     var recentEmojis by mutableStateOf<List<String>>(emptyList()); private set
+    var autoCorrect by mutableStateOf(true); private set
+    var glide by mutableStateOf(true); private set
+    var voice by mutableStateOf(true); private set
+    var snippets by mutableStateOf<List<Snippet>>(emptyList()); private set
+
+    /** 0 = automático (segue o aparelho), 1 = claro, 2 = escuro */
+    var themeMode by mutableIntStateOf(0); private set
 
     /** 0 = baixo, 1 = médio, 2 = alto */
     var heightLevel by mutableIntStateOf(1); private set
@@ -46,6 +53,11 @@ class KeyboardSettings(context: Context) {
         nextWord = prefs.getBoolean("next_word", true)
         recentEmojis = RecentLogic.decode(prefs.getString("recent_emojis", "").orEmpty())
         heightLevel = prefs.getInt("height", 1).coerceIn(0, 2)
+        autoCorrect = prefs.getBoolean("auto_correct", true)
+        glide = prefs.getBoolean("glide", true)
+        voice = prefs.getBoolean("voice", true)
+        themeMode = prefs.getInt("theme_mode", 0).coerceIn(0, 2)
+        snippets = SnippetLogic.decode(prefs.getString("snippets", "").orEmpty())
     }
 
     fun updatePalette(value: Int) {
@@ -91,6 +103,36 @@ class KeyboardSettings(context: Context) {
     fun updateNextWord(value: Boolean) {
         nextWord = value
         prefs.edit().putBoolean("next_word", value).apply()
+    }
+
+    fun updateAutoCorrect(value: Boolean) {
+        autoCorrect = value
+        prefs.edit().putBoolean("auto_correct", value).apply()
+    }
+
+    fun updateGlide(value: Boolean) {
+        glide = value
+        prefs.edit().putBoolean("glide", value).apply()
+    }
+
+    fun updateVoice(value: Boolean) {
+        voice = value
+        prefs.edit().putBoolean("voice", value).apply()
+    }
+
+    fun updateThemeMode(value: Int) {
+        themeMode = value.coerceIn(0, 2)
+        prefs.edit().putInt("theme_mode", themeMode).apply()
+    }
+
+    fun upsertSnippet(trigger: String, text: String) {
+        snippets = SnippetLogic.upsert(snippets, trigger, text)
+        prefs.edit().putString("snippets", SnippetLogic.encode(snippets)).apply()
+    }
+
+    fun removeSnippet(trigger: String) {
+        snippets = SnippetLogic.remove(snippets, trigger)
+        prefs.edit().putString("snippets", SnippetLogic.encode(snippets)).apply()
     }
 
     fun updateHeightLevel(value: Int) {
