@@ -175,6 +175,7 @@ class UsagiImeService :
 
     private val actions = object : KeyActions {
         override fun onText(text: String) {
+            ui.pulse(SystemClock.uptimeMillis())
             ui.accents = emptyList()
             ui.accentHover = -1
             // Busca de emoji aberta: as teclas escrevem na caixa de busca, não no campo.
@@ -213,6 +214,7 @@ class UsagiImeService :
         }
 
         override fun onGlide(letters: String) {
+            ui.pulse(SystemClock.uptimeMillis())
             ui.accents = emptyList()
             val e = engine ?: return
             val ic = currentInputConnection ?: return
@@ -284,6 +286,7 @@ class UsagiImeService :
         }
 
         override fun onBackspace() {
+            ui.pulse(SystemClock.uptimeMillis())
             ui.accents = emptyList()
             ui.accentHover = -1
             ui.toolsOpen = false

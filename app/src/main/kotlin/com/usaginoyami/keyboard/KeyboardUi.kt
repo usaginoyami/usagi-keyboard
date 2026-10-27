@@ -46,7 +46,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -118,6 +123,16 @@ class KeyboardUiState {
     /** True enquanto o microfone está ouvindo. */
     var listening by mutableStateOf(false)
 
+    /** Calor da digitação (0..1): faz os olhos do mascote acenderem. Ver [TypingHeat]. */
+    var heat by mutableFloatStateOf(0f)
+    private var lastKeyAt = 0L
+
+    /** Chamado a cada tecla: [now] em ms (uptime). */
+    fun pulse(now: Long) {
+        heat = TypingHeat.bump(heat, if (lastKeyAt == 0L) Long.MAX_VALUE else now - lastKeyAt)
+        lastKeyAt = now
+    }
+
     /** Texto da busca de emoji (painel EMOJI_SEARCH). */
     var emojiQuery by mutableStateOf("")
 
@@ -132,6 +147,9 @@ class KeyboardUiState {
 private val LocalKbSettings = compositionLocalOf<KeyboardSettings> { error("KeyboardSettings não fornecido") }
 
 private enum class KeyStyle { NORMAL, SPECIAL, ACCENT }
+
+/** Posição dos olhos na imagem do mascote (fração da largura/altura). */
+private val MASCOT_EYES = listOf(0.506f to 0.501f, 0.638f to 0.534f)
 
 private const val LONG_PRESS_MS = 350L
 private const val REPEAT_START_MS = 380L
@@ -159,11 +177,45 @@ fun KeyboardView(state: KeyboardUiState, settings: KeyboardSettings, clips: Clip
                     .navigationBarsPadding(),
             ) {
                 if (settings.mascot) {
+                    // Esfria o calor da digitação quadro a quadro (só roda enquanto há calor).
+                    LaunchedEffect(state.heat > 0f) {
+                        var last = 0L
+                        while (state.heat > 0f) {
+                            withFrameNanos { n ->
+                                if (last != 0L) state.heat = TypingHeat.cool(state.heat, (n - last) / 1_000_000f)
+                                last = n
+                            }
+                        }
+                    }
+                    val baseAlpha = if (LocalUsagiDark.current) 0.14f else 0.07f
                     Image(
                         painter = painterResource(R.drawable.mascote_usaginoyami),
                         contentDescription = null,
-                        modifier = Modifier.matchParentSize().alpha(if (LocalUsagiDark.current) 0.14f else 0.07f),
+                        modifier = Modifier.matchParentSize().alpha(baseAlpha + state.heat * 0.10f),
                         contentScale = ContentScale.Fit,
+                    )
+                    // Brilho vermelho sobre os olhos do mascote (a imagem é quadrada e centralizada: ContentScale.Fit).
+                    Box(
+                        Modifier.matchParentSize().drawBehind {
+                            val h = state.heat
+                            if (h <= 0f) return@drawBehind
+                            val side = minOf(size.width, size.height)
+                            val left = (size.width - side) / 2f
+                            val top = (size.height - side) / 2f
+                            for ((ex, ey) in MASCOT_EYES) {
+                                val c = Offset(left + ex * side, top + ey * side)
+                                val r = side * 0.07f
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        listOf(Color(0xFFFF2A2A).copy(alpha = 0.85f * h), Color.Transparent),
+                                        center = c,
+                                        radius = r,
+                                    ),
+                                    radius = r,
+                                    center = c,
+                                )
+                            }
+                        },
                     )
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 4.dp)) {

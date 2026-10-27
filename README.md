@@ -2,6 +2,10 @@
 
 Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e preto.
 
+## Novidades da 0.9.1
+- **Olhos do mascote acendem ao digitar rápido**: com o mascote de fundo ligado, os olhos brilham em vermelho quando você digita em sequência e apagam sozinhos em ~1,5 s (regra em `TypingHeat.kt`)
+- **Compilação automática** (GitHub Actions): a cada push compila, roda os testes e guarda o APK de debug; ao criar uma tag `v*` publica o APK nas Releases
+
 ## Novidades da 0.9
 - **Digitação por voz (🎤)**: botão ao lado da barra de espaço. Toque, fale em português (pt-BR) e o texto aparece enquanto você fala; toque em ⏹ para parar. Na primeira vez pede a permissão do microfone. Liga/desliga nos ajustes (🎤 some do teclado). Não funciona em campo de senha nem de número
 
@@ -66,6 +70,7 @@ Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e
 - `assets/pt_words.txt` — dicionário (ver `assets/NOTICE-pt_words.txt`: dados do projeto wordfreq, licença CC BY-SA 4.0)
 - `ClipLogic.kt` / `ClipStore.kt` — regras do histórico de cópias (puro, testado) e armazenamento
 - `VoiceLogic.kt` / `VoicePermissionActivity.kt` — regras do texto falado (puro, testado) e tela transparente que pede o microfone
+- `TypingHeat.kt` — calor da digitação que acende os olhos do mascote (puro, testado)
 - `UsagiImeService.kt` — serviço do teclado (fala com o campo de texto)
 - `KeyboardUi.kt` — teclado em Compose (teclas, brilho, toque longo)
 - `KeyboardSettings.kt` e `SettingsActivity.kt` — ajustes e ativação
@@ -83,7 +88,7 @@ Teclado Android da suíte UsagiNoYami. Kotlin + Jetpack Compose, tema vermelho e
 - [x] Sugerir a próxima palavra (depois do espaço)
 - [ ] Correção automática opcional
 - [ ] Arrastar o dedo pra escolher o acento
-- [ ] Olhos do mascote acendendo ao digitar rápido
+- [x] Olhos do mascote acendendo ao digitar rápido
 - [ ] Layout para tablet e modo de uma mão
 - [ ] Publicar em `usaginoyami/usagi-keyboard` (Releases com APK)
 
